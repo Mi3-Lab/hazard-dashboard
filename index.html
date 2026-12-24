@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hazard annotation progress</title>
+<meta name="claude:search" content="Annotation progress dashboard for a driving-hazard video study. Shows how many clips have been rated, by how many annotators, each annotator's progress, a map of every clip, and ratings over time. Dark lab-dashboard look with amber and teal.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14161a;--panel:#1e2128;--line:#363b46;--amber:#f2b705;--teal:#4fd1c5;--ink:#f5f3ee;--mute:#a9afba;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 20px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px}
+h1{font:600 clamp(24px,4vw,34px)/1.1 var(--mono);margin:0}
+h2{font:600 18px/1.3 var(--mono);margin:36px 0 12px}
+p{margin:0}.mute,footer{color:var(--mute);font-size:14px}
+.lane{height:2px;margin:18px 0 24px;background:repeating-linear-gradient(90deg,var(--amber) 0 18px,transparent 18px 34px)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border-radius:10px;padding:16px 18px}
+.card b{display:block;font:600 34px/1.15 var(--mono);color:var(--amber)}
+.card small{display:block;font-size:14px;color:var(--mute)}
+.who{display:grid;grid-template-columns:110px minmax(0,1fr) 150px;gap:4px 16px;align-items:center;width:100%;min-height:56px;margin-bottom:10px;padding:12px 18px;background:var(--panel);border:1px solid transparent;border-radius:10px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.who:hover{border-color:var(--line)}.who[aria-pressed=true]{border-color:var(--teal)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.who strong{font-family:var(--mono)}.who em{font:600 16px var(--mono);text-align:right}
+.who small{grid-column:2/-1;font-size:14px;color:var(--mute)}
+.bar{height:14px;border-radius:4px;background:#343944;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
+#map{display:grid;grid-template-columns:repeat(auto-fill,minmax(17px,1fr));gap:3px}
+#map i{aspect-ratio:1;border-radius:3px;background:#343944}#map .a{background:var(--teal)}#map .b{background:var(--amber)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 14px;font-size:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+#tip{min-height:24px;margin-top:10px}
+svg{display:block;width:100%;height:280px}svg text{font:13px 'IBM Plex Sans',sans-serif;fill:var(--mute)}
+footer{margin-top:36px;max-width:75ch}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.card b{font-size:21px;white-space:nowrap}.who{grid-template-columns:minmax(0,1fr) auto}.who .bar{grid-column:1/-1;grid-row:2}.who small{grid-column:1/-1}}
+</style></head><body><main>
+<header><h1>Hazard annotation progress</h1><p class="mute" id="asof"></p></header>
+<div class="lane"></div>
+<div class="cards" id="cards"></div>
+<h2>Progress by annotator</h2>
+<div id="people"></div>
+<h2>Every clip in the study</h2>
+<div class="card"><div class="key" id="key"></div><div id="map"></div><p class="mute" id="tip"></p></div>
+<h2>Ratings completed over time</h2>
+<div class="card"><svg id="chart" role="img" aria-label="Cumulative ratings for each annotator over time"></svg></div>
+<footer id="foot"></footer>
+</main>
+<script>{
+const D={"clips":[0,1,2,3,4,5,6,7,8,11,12,13,14,15,17,18,19,21,23,24,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,58,59,60,62,63,65,68,69,70,71,72,73,74,75,76,80,81,82,84,86,88,89,90,92,93,94,95,99,100,101,102,103,105,108,109,110,111,112,113,114,115,116,117,118,119,121,122,123,125,126,127,128,129,130,132,133,134,137,138,139,140,141,144,145,146,147,148,151,152,153,154,155,157,158,159,160,161,164,166,168,169,170,171,173,174,176,177,178,179,180,181,183,185,187,189,192,195,196,197,198,200,202,205,206,207,208,209,210,212,213,214,215,216,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,340,341,342,343,344,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,392,393,394,395,396,397,398,399,400,401,402,403,404,406,407,408,409,410,411,412,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430,431,432,434,435,436,437,438,439,440,442,443,444,445,446,447,449,450,451,453,454,455,456,457,458,460,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,478,480,481,483,484,487,489,490,492,493,494,495,496,497,498,499,500,501,503,504,505,506,508,509,510,511,512,514,515,517,518,519,522,523,524,526,527,528,529,530,531,532,534,535,536,538,539,540,541,542,543,544,545,546,547,548,549,550,551,553,556,558,559,561,562,563,564,565,566,567,568,569,570,571,572,573,574,575,576,577,579,580,581,582,583,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,601,602,603,604,605,606,607,608,609,610,611,613,615,617,618,619,620,621,622,623,624,625,626,627,628,629,630,631,632,633,634,635,636,637,638,639,643,646,647,648,649,650,651,652,653,654,655,656,658,659,660],"tests":2,"people":[{"name":"ROSS","r":[[1798142057,638,18.33],[1798142105,586,17.0],[1798142174,71,12.88],[1798142207,298,11.53],[1798142242,222,4.0],[1798142264,656,12.83],[1798142288,415,6.34],[1798142313,34,3.52],[1798146764,493,14.75],[1798146834,465,14.37],[1798146856,646,16.93],[1798146871,336,4.54],[1798146893,32,7.17],[1798146934,43,14.6],[1798146947,365,4.97],[1798147016,354,14.37],[1798147032,286,11.63],[1798147053,566,5.51],[1798147079,108,10.33],[1798147135,111,18.1],[1798147189,637,15.57],[1798147251,19,17.92],[1798147307,309,9.4],[1798147333,572,17.71],[1798147358,332,10.53],[1798147372,183,6.42],[1798147440,372,11.33],[1798147455,343,10.51],[1798147491,23,9.83],[1798147513,499,8.07],[1798147537,221,8.67],[1798147598,274,19.4],[1798147650,503,16.94],[1798147662,544,4.1],[1798147686,21,5.3],[1798147701,301,2.37],[1798147742,510,15.41],[1798147776,650,8.27],[1798147816,230,14.97],[1798147864,316,13.87],[1798147939,344,19.49],[1798147956,658,8.03],[1798148087,404,28.93],[1798148123,476,2.17],[1798148148,508,10.26],[1798148176,599,7.33],[1798148209,540,12.08],[1798148236,164,12.47]]},{"name":"ERIK","r":[[1798146764,493,14.75],[1798146834,465,14.37],[1798146856,646,16.93],[1798146871,336,4.54],[1798146893,32,7.17],[1798146934,43,14.6],[1798146947,365,4.97],[1798147016,354,14.37],[1798147032,286,11.63],[1798147053,566,5.51],[1798147079,108,10.33],[1798147135,111,18.1],[1798147189,637,15.57],[1798147251,19,17.92],[1798147307,309,9.4],[1798147333,572,17.71],[1798147358,332,10.53],[1798147372,183,6.42],[1798147440,372,11.33],[1798147455,343,10.51],[1798147490,23,9.83],[1798147513,499,8.07],[1798147537,221,8.67],[1798147598,274,19.4],[1798147649,503,16.94],[1798147662,544,4.1],[1798147686,21,5.3],[1798147701,301,2.37],[1798147742,510,15.41],[1798147776,650,8.27],[1798147816,230,14.97],[1798147864,316,13.87],[1798147938,344,19.49],[1798147956,658,8.03],[1798148087,404,28.93],[1798148123,476,2.17],[1798148148,508,10.26],[1798148176,599,7.33],[1798148209,540,12.08],[1798148236,164,12.47]]}]},$=i=>document.getElementById(i),N=D.clips.length,P=D.people;
+const tz='America/Los_Angeles',f=(t,o)=>new Date(t*1000).toLocaleString('en-US',{timeZone:tz,...o});
+const full=t=>f(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT';
+const pct=n=>(100*n/N).toFixed(1)+'%',all=P.flatMap(p=>p.r),first=Math.min(...all.map(r=>r[0])),last=Math.max(...all.map(r=>r[0]));
+const by=new Map(D.clips.map(c=>[c,[]]));P.forEach(p=>p.r.forEach(r=>by.get(r[1]).push(p.name)));
+const count=k=>[...by.values()].filter(x=>x.length>=k).length;
+$('asof').textContent='Latest rating: '+full(last);
+$('cards').innerHTML=[[P.length,P.length==1?'annotator':'annotators'],[count(1)+' / '+N,'clips rated at least once ('+pct(count(1))+')'],[count(2)+' / '+N,'clips rated by 2 or more annotators ('+pct(count(2))+')'],[all.length,'ratings in total']].map(([a,b])=>`<div class="card"><b>${a}</b><small>${b}</small></div>`).join('');
+$('people').innerHTML=P.map((p,i)=>`<button class="who" id="who${i}" aria-pressed="false"><strong>${p.name}</strong><span class="bar"><i style="width:${100*p.r.length/N}%"></i></span><em>${p.r.length} / ${N}</em><small>${pct(p.r.length)} done, ${N-p.r.length} clips left. ${(p.r.reduce((s,r)=>s+r[2],0)/60).toFixed(1)} min of video rated. Last rating ${full(p.r.at(-1)[0])}.</small></button>`).join('');
+let sel=-1;
+const map=()=>{const one=sel>=0&&P[sel].name;
+ $('key').innerHTML=(one?[['var(--teal)','Rated by '+one],['#343944','Not yet rated by '+one]]:[['var(--amber)','Rated by 2 or more'],['var(--teal)','Rated by 1'],['#343944','Not rated yet']]).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+ $('map').innerHTML=D.clips.map(c=>{const w=by.get(c),n=one?+w.includes(one):Math.min(w.length,2);return `<i data-c="${c}" class="${['','a','b'][n]}"></i>`}).join('');
+ $('tip').textContent='Point at or tap a square to see its clip number. Select an annotator above to see only their clips.';
+ P.forEach((_,i)=>$('who'+i).setAttribute('aria-pressed',i==sel))};
+P.forEach((_,i)=>$('who'+i).onclick=()=>{sel=sel==i?-1:i;map()});
+const tip=e=>{const c=e.target.dataset.c;if(c)$('tip').textContent=`Clip ${c}: `+(by.get(+c).length?'rated by '+by.get(+c).join(', '):'not rated yet')};
+$('map').onpointerover=tip;$('map').onclick=tip;map();
+const col=['#4fd1c5','#f2b705','#a99cf5','#f08372','#5fb0e8','#6fcf97'];
+const draw=()=>{const W=$('chart').clientWidth,H=280,L=34,R=86,T=12,B=30,span=Math.max(last-first,60),top=Math.max(...P.map(p=>p.r.length));
+ const step=[1,2,5,10,20,50,100,200].find(s=>top/s<=5),max=Math.ceil(top/step)*step,x=t=>L+(W-L-R)*(t-first)/span,y=n=>H-B-(H-T-B)*n/max;let s='';
+ for(let n=0;n<=max;n+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(n)}" y2="${y(n)}" stroke="#363b46"/><text x="${L-8}" y="${y(n)+4}" text-anchor="end">${n}</text>`;
+ const k=W<560?2:4;for(let i=0;i<=k;i++){const t=first+span*i/k;s+=`<text x="${x(t)}" y="${H-8}" text-anchor="${i?'middle':'start'}">${f(t,span>1.3e5?{month:'short',day:'numeric'}:{hour:'numeric',minute:'2-digit'})}</text>`}
+ let prev=-99;P.forEach((p,i)=>{let d=`M${x(p.r[0][0])} ${y(0)}`;p.r.forEach((r,j)=>d+=`H${x(r[0])}V${y(j+1)}`);d+=`H${W-R}`;const ty=Math.max(y(p.r.length)+4,prev+17);prev=ty;
+  s+=`<path d="${d}" fill="none" stroke="${col[i%6]}" stroke-width="2.5"/><text x="${W-R+8}" y="${ty}" style="fill:${col[i%6]};font-weight:600">${p.name} ${p.r.length}</text>`});
+ $('chart').innerHTML=s};
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+$('foot').textContent=`Progress is measured against all ${N} clips for each annotator.`+(D.tests?` ${D.tests} practice ratings from test IDs are left out.`:'')+' Hazard scores are not shown, because annotators should rate independently until they have finished.';
+}</script></body></html>
